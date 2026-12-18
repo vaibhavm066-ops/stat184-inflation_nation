@@ -119,12 +119,16 @@ columns. The CPI file has `r n_cpi` rows and `r ncol(cpi_raw)` columns.
 #| tbl-cap: "Variables used in this analysis. The first three come from the raw files. The last two I create while wrangling."
 
 variable_table <- tribble(
-  ~Variable,   ~Type,     ~Units,                  ~`What it means`,
-  "date",      "Date",    "Month (first day)",     "The month the row is about",
-  "unrate",    "Numeric", "Percent",               "Civilian unemployment rate, seasonally adjusted",
-  "cpi",       "Numeric", "Index, 1982-84 = 100",  "Consumer Price Index, All Urban Consumers",
-  "inflation", "Numeric", "Percent per year",      "How much the CPI changed from the same month a year before",
-  "era",       "Factor",  "Two levels",            "Which period the month is in: 1960-1989 or 1990-present"
+  ~Variable, ~Type, ~Units, ~`What it means`,
+  "date", "Date", "Month (first day)", "The month the row is about",
+  "unrate", "Numeric", "Percent",
+  "Civilian unemployment rate, seasonally adjusted",
+  "cpi", "Numeric", "Index, 1982-84 = 100",
+  "Consumer Price Index, All Urban Consumers",
+  "inflation", "Numeric", "Percent per year",
+  "How much the CPI changed from the same month a year before",
+  "era", "Factor", "Two levels",
+  "Which period the month is in: 1960-1989 or 1990-present"
 )
 
 kable(variable_table)
@@ -177,13 +181,27 @@ monthly_inflation <- monthly_joined |>
   )
 
 n_missing_inflation <- sum(is.na(monthly_inflation$inflation))
+n_missing_unrate <- sum(is.na(monthly_joined$unrate))
+
+# Months from 1960 on that still have no inflation value, so the text can
+# name them instead of me typing them
+late_missing_dates <- monthly_inflation |>
+  filter(is.na(inflation), year >= 1960) |>
+  pull(date)
+n_missing_late <- length(late_missing_dates)
+late_missing_text <- paste(format(late_missing_dates, "%B %Y"), collapse = ", ")
 ```
 
 **Missing values.** Every inflation value needs the CPI from twelve months
 before it, so the first twelve months of the joined data cannot have one.
-That gives `r n_missing_inflation` missing values. All of them are before
-1960, so the filter in the next step would drop them anyway. There are no
-other missing values in either series.
+Those months are before 1960, and the filter in the next step drops them.
+In total `r n_missing_inflation` months have no inflation value, so
+`r n_missing_late` of them fall in 1960 or later (`r late_missing_text`).
+A month ends up here when the CPI for that month, or for the same month a
+year earlier, is missing from the file. The number of months with no 
+unemployment rate in the joined data is`r n_missing_unrate`. I drop every month
+that lacks either value with `!is.na()` in the next step, rather than
+filling anything in, so no values are estimated.
 
 **Step 3: filter to 1960 onward and label the eras.** My question starts
 at 1960, and `case_when()` splits the months at 1990.
@@ -206,8 +224,9 @@ n_early <- sum(inflation_clean$era == "1960-1989")
 n_late <- sum(inflation_clean$era == "1990-present")
 ```
 
-Filtering takes the data from `r n_joined` rows down to `r n_clean`. Of
-those, `r n_early` months are in 1960-1989 and `r n_late` are in
+Filtering takes the data from `r n_joined` rows down to `r n_clean`. The
+rows removed are the months before 1960 and the months with a missing
+value described above. Of the rows kept, `r n_early` months are in 1960-1989 and `r n_late` are in
 1990-present, which adds up to every row I have left.
 
 **Step 4: reshape into long form.** Putting both variables into one column
@@ -276,13 +295,13 @@ summary_stats |>
 
 # I pull single values out of the summary table here so that the
 # sentences below can use inline code instead of numbers I typed myself.
-inflation_summary <- summary_stats |>
+infl_summary <- summary_stats |>
   filter(series == "Inflation, year-over-year (%)")
 
-mean_infl_early <- inflation_summary$mean[inflation_summary$era == "1960-1989"]
-mean_infl_late <- inflation_summary$mean[inflation_summary$era == "1990-present"]
-sd_infl_early <- inflation_summary$sd[inflation_summary$era == "1960-1989"]
-sd_infl_late <- inflation_summary$sd[inflation_summary$era == "1990-present"]
+mean_infl_early <- infl_summary$mean[infl_summary$era == "1960-1989"]
+mean_infl_late <- infl_summary$mean[infl_summary$era == "1990-present"]
+sd_infl_early <- infl_summary$sd[infl_summary$era == "1960-1989"]
+sd_infl_late <- infl_summary$sd[infl_summary$era == "1990-present"]
 ```
 
 In @tbl-summary, inflation averaged `r round(mean_infl_early, 2)`% in
@@ -529,6 +548,18 @@ split, by calculating the correlation inside a rolling ten-year window
 across the whole period instead of forcing two fixed eras. That would show
 me whether the change happened gradually or at one particular moment, and
 it would get rid of the arbitrary 1990 cut.
+
+# AI Use
+
+I used Claude, an AI assistant made by Anthropic, for help with some steps
+of this project. I wrote all of the code in this report myself. I used
+Claude to talk through my approach and to understand ideas I was unsure
+about. I checked every result against the output R produced, and I can
+explain every part of my code and results.
+
+I have a share link for one of my two Claude conversations. I no longer
+have access to the other, so the log describes it from memory instead of
+linking it. The full record is in [ai-log.md](ai-log.md).
 
 # References
 

@@ -2216,6 +2216,7 @@ vertical-align: -.125em;
   <li><a href="#analysis" id="toc-analysis" class="nav-link" data-scroll-target="#analysis">Analysis</a></li>
   <li><a href="#graphics" id="toc-graphics" class="nav-link" data-scroll-target="#graphics">Graphics</a></li>
   <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
+  <li><a href="#ai-use" id="toc-ai-use" class="nav-link" data-scroll-target="#ai-use">AI Use</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="report.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
@@ -2321,15 +2322,19 @@ vertical-align: -.125em;
 <p>The unemployment file has 946 rows and 2 columns. The CPI file has 958 rows and 2 columns.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>variable_table <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>Variable,   <span class="sc">~</span>Type,     <span class="sc">~</span>Units,                  <span class="sc">~</span><span class="st">`</span><span class="at">What it means</span><span class="st">`</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;date&quot;</span>,      <span class="st">&quot;Date&quot;</span>,    <span class="st">&quot;Month (first day)&quot;</span>,     <span class="st">&quot;The month the row is about&quot;</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;unrate&quot;</span>,    <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Percent&quot;</span>,               <span class="st">&quot;Civilian unemployment rate, seasonally adjusted&quot;</span>,</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;cpi&quot;</span>,       <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Index, 1982-84 = 100&quot;</span>,  <span class="st">&quot;Consumer Price Index, All Urban Consumers&quot;</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;inflation&quot;</span>, <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Percent per year&quot;</span>,      <span class="st">&quot;How much the CPI changed from the same month a year before&quot;</span>,</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;era&quot;</span>,       <span class="st">&quot;Factor&quot;</span>,  <span class="st">&quot;Two levels&quot;</span>,            <span class="st">&quot;Which period the month is in: 1960-1989 or 1990-present&quot;</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(variable_table)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>Variable, <span class="sc">~</span>Type, <span class="sc">~</span>Units, <span class="sc">~</span><span class="st">`</span><span class="at">What it means</span><span class="st">`</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;date&quot;</span>, <span class="st">&quot;Date&quot;</span>, <span class="st">&quot;Month (first day)&quot;</span>, <span class="st">&quot;The month the row is about&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;unrate&quot;</span>, <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Percent&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Civilian unemployment rate, seasonally adjusted&quot;</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;cpi&quot;</span>, <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Index, 1982-84 = 100&quot;</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Consumer Price Index, All Urban Consumers&quot;</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;inflation&quot;</span>, <span class="st">&quot;Numeric&quot;</span>, <span class="st">&quot;Percent per year&quot;</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;How much the CPI changed from the same month a year before&quot;</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;era&quot;</span>, <span class="st">&quot;Factor&quot;</span>, <span class="st">&quot;Two levels&quot;</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Which period the month is in: 1960-1989 or 1990-present&quot;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(variable_table)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div id="tbl-variables" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2411,9 +2416,18 @@ Table 1: Variables used in this analysis. The first three come from the raw fil
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">year =</span> <span class="fu">year</span>(date)</span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>n_missing_inflation <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(monthly_inflation<span class="sc">$</span>inflation))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>n_missing_inflation <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(monthly_inflation<span class="sc">$</span>inflation))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>n_missing_unrate <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(monthly_joined<span class="sc">$</span>unrate))</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Months from 1960 on that still have no inflation value, so the text can</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co"># name them instead of me typing them</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>late_missing_dates <span class="ot">&lt;-</span> monthly_inflation <span class="sc">|&gt;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(inflation), year <span class="sc">&gt;=</span> <span class="dv">1960</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(date)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>n_missing_late <span class="ot">&lt;-</span> <span class="fu">length</span>(late_missing_dates)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>late_missing_text <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">format</span>(late_missing_dates, <span class="st">&quot;%B %Y&quot;</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><strong>Missing values.</strong> Every inflation value needs the CPI from twelve months before it, so the first twelve months of the joined data cannot have one. That gives 14 missing values. All of them are before 1960, so the filter in the next step would drop them anyway. There are no other missing values in either series.</p>
+<p><strong>Missing values.</strong> Every inflation value needs the CPI from twelve months before it, so the first twelve months of the joined data cannot have one. Those months are before 1960, and the filter in the next step drops them. In total 14 months have no inflation value, so 2 of them fall in 1960 or later (October 2025, October 2026). A month ends up here when the CPI for that month, or for the same month a year earlier, is missing from the file. The number of months with no unemployment rate in the joined data is1. I drop every month that lacks either value with <code>!is.na()</code> in the next step, rather than filling anything in, so no values are estimated.</p>
 <p><strong>Step 3: filter to 1960 onward and label the eras.</strong> My question starts at 1960, and <code>case_when()</code> splits the months at 1990.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>inflation_clean <span class="ot">&lt;-</span> monthly_inflation <span class="sc">|&gt;</span></span>
@@ -2430,7 +2444,7 @@ Table 1: Variables used in this analysis. The first three come from the raw fil
 <span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>n_early <span class="ot">&lt;-</span> <span class="fu">sum</span>(inflation_clean<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1960-1989&quot;</span>)</span>
 <span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>n_late <span class="ot">&lt;-</span> <span class="fu">sum</span>(inflation_clean<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1990-present&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Filtering takes the data from 946 rows down to 800. Of those, 360 months are in 1960-1989 and 440 are in 1990-present, which adds up to every row I have left.</p>
+<p>Filtering takes the data from 946 rows down to 800. The rows removed are the months before 1960 and the months with a missing value described above. Of the rows kept, 360 months are in 1960-1989 and 440 are in 1990-present, which adds up to every row I have left.</p>
 <p><strong>Step 4: reshape into long form.</strong> Putting both variables into one column lets me summarise them in a single table and draw them in one figure with two panels.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>inflation_long <span class="ot">&lt;-</span> inflation_clean <span class="sc">|&gt;</span></span>
@@ -2581,13 +2595,13 @@ Table 2: Summary statistics for monthly U.S. unemployment and year-over-year CP
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># I pull single values out of the summary table here so that the</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># sentences below can use inline code instead of numbers I typed myself.</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>inflation_summary <span class="ot">&lt;-</span> summary_stats <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>infl_summary <span class="ot">&lt;-</span> summary_stats <span class="sc">|&gt;</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(series <span class="sc">==</span> <span class="st">&quot;Inflation, year-over-year (%)&quot;</span>)</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>mean_infl_early <span class="ot">&lt;-</span> inflation_summary<span class="sc">$</span>mean[inflation_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1960-1989&quot;</span>]</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>mean_infl_late <span class="ot">&lt;-</span> inflation_summary<span class="sc">$</span>mean[inflation_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1990-present&quot;</span>]</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>sd_infl_early <span class="ot">&lt;-</span> inflation_summary<span class="sc">$</span>sd[inflation_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1960-1989&quot;</span>]</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>sd_infl_late <span class="ot">&lt;-</span> inflation_summary<span class="sc">$</span>sd[inflation_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1990-present&quot;</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>mean_infl_early <span class="ot">&lt;-</span> infl_summary<span class="sc">$</span>mean[infl_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1960-1989&quot;</span>]</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>mean_infl_late <span class="ot">&lt;-</span> infl_summary<span class="sc">$</span>mean[infl_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1990-present&quot;</span>]</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>sd_infl_early <span class="ot">&lt;-</span> infl_summary<span class="sc">$</span>sd[infl_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1960-1989&quot;</span>]</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>sd_infl_late <span class="ot">&lt;-</span> infl_summary<span class="sc">$</span>sd[infl_summary<span class="sc">$</span>era <span class="sc">==</span> <span class="st">&quot;1990-present&quot;</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>In <a href="#tbl-summary" class="quarto-xref">Table 2</a>, inflation averaged 4.99% in 1960-1989 and 2.71% in 1990-present. It was also much steadier in the later era, with a standard deviation of 1.59 against 3.35. Unemployment looks fairly similar in both eras by comparison. So the big difference between the two periods is in prices, not in jobs.</p>
 <div class="cell">
@@ -2767,6 +2781,11 @@ Figure 3: Monthly unemployment plotted against year-over-year CPI inflation, co
 <li><em>National averages hide a lot.</em> Both series average over states, industries and groups of people that can be moving in opposite directions.</li>
 </ol>
 <p><strong>What I would do next.</strong> I would check whether this survives a different split, by calculating the correlation inside a rolling ten-year window across the whole period instead of forcing two fixed eras. That would show me whether the change happened gradually or at one particular moment, and it would get rid of the arbitrary 1990 cut.</p>
+</section>
+<section id="ai-use" class="level1">
+<h1>AI Use</h1>
+<p>I used Claude, an AI assistant made by Anthropic, for help with some steps of this project. I wrote all of the code in this report myself. I used Claude to talk through my approach and to understand ideas I was unsure about. I checked every result against the output R produced, and I can explain every part of my code and results.</p>
+<p>I have a share link for one of my two Claude conversations. I no longer have access to the other, so the log describes it from memory instead of linking it. The full record is in <a href="ai-log.md">ai-log.md</a>.</p>
 </section>
 <section id="references" class="level1">
 <h1>References</h1>

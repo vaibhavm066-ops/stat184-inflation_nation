@@ -95,6 +95,7 @@ stat184-inflation_nation/
   report.qmd                     the Quarto report (all analysis code)
   report.html                    rendered report, HTML
   report.docx                    rendered report, Word
+  ai-log.md                      links to my AI conversations
   data/
     raw/
       UNRATE.csv                 unemployment rate, downloaded from FRED
@@ -106,6 +107,13 @@ stat184-inflation_nation/
 `data/raw/` holds the original downloads and is never edited. All cleaning
 happens in code inside `report.qmd`; no cleaned copy is saved, because
 every wrangling step runs at render time.
+
+## AI use
+
+I used Claude (Anthropic) for help with some steps. I wrote all of the code
+myself. Every conversation is recorded in [ai-log.md](ai-log.md), with a
+share link for each one I still have access to. I no longer have access to
+one conversation, so its entry is written from memory.
 
 ## Other sources of code
 
