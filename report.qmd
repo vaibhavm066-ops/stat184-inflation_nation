@@ -1,0 +1,561 @@
+---
+title: "Inflation Nation: Has the Link Between U.S. Unemployment and Inflation Changed?"
+author: "Vaibhav Mittal"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+  docx:
+    toc: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(tidyverse)
+library(lubridate)
+library(knitr)
+
+# Colours for the two eras, used in every figure. I picked blue and
+# orange so the eras can still be told apart by a reader with red-green
+# colour blindness.
+era_colours <- c("1960-1989" = "#1b6ca8", "1990-present" = "#e07b39")
+
+# Reads one FRED CSV and gives back a two-column data frame.
+# In:  the file path, and the name I want for the value column.
+# Out: a data frame with columns `date` and that value name.
+# FRED has used both "DATE" and "observation_date" as the first column
+# heading, so I rename the columns by position instead of by name.
+read_fred_csv <- function(path, value_name) {
+  series <- read_csv(path, show_col_types = FALSE)
+  names(series) <- c("date", value_name)
+  series |>
+    mutate(date = as.Date(date))
+}
+
+# Formats a p-value for the writing.
+# In: a p-value. Out: a string like "= 0.042" or "< 0.001".
+format_p <- function(p) {
+  if (p < 0.001) "< 0.001" else paste0("= ", round(p, 3))
+}
+
+# Turns a correlation into a plain word. I use this so the words in my
+# sentences always match the number R actually calculated.
+# In: a correlation. Out: "positive", "negative" or "close to zero".
+describe_sign <- function(r) {
+  if (r > 0.05) {
+    "positive"
+  } else if (r < -0.05) {
+    "negative"
+  } else {
+    "close to zero"
+  }
+}
+```
+
+# Introduction
+
+People often say that when unemployment is low, prices go up faster. That
+idea has a name, the Phillips curve. It says there is a trade-off: you can
+have low unemployment or low inflation, but not both at once.
+
+**My main question: has the relationship between the U.S. unemployment
+rate and year-over-year CPI inflation changed between 1960-1989 and 1990
+to today?**
+
+I picked this because jobs and prices affect almost everyone, and because
+I kept hearing the trade-off used to argue about what the Federal Reserve
+should do. I wanted to check it myself instead of taking it on trust.
+
+Before I started I expected to see a clear negative relationship in the
+older era and a weaker one recently, since people often say the Phillips
+curve has "flattened."
+
+To answer the question I join two monthly series from FRED, turn the price
+index into a yearly inflation rate, split the months into two eras,
+describe each era with summary statistics and figures, and then run two
+tests: one on whether average inflation differed between the eras, and one
+on whether the correlation between unemployment and inflation differed.
+
+# Data
+
+Both series come from FRED, run by the Federal Reserve Bank of St. Louis,
+which republishes data collected by the Bureau of Labor Statistics. The
+BLS measures unemployment with a monthly survey of about 60,000
+households. It measures prices by checking the cost of a fixed basket of
+goods and services in urban areas. Both series are monthly and seasonally
+adjusted.
+
+* Unemployment rate (UNRATE): <https://fred.stlouisfed.org/series/UNRATE>
+* Consumer Price Index (CPIAUCSL): <https://fred.stlouisfed.org/series/CPIAUCSL>
+
+Both are public U.S. government data and free to use. FRED asks that the
+source be cited. I kept the raw downloads unchanged in `data/raw`.
+
+**One row in each file is one month of national data.** After the join,
+one row is one month with both the unemployment rate and the inflation
+rate on it.
+
+```{r}
+#| label: load-data
+
+unrate_raw <- read_fred_csv("data/raw/UNRATE.csv", "unrate")
+cpi_raw <- read_fred_csv("data/raw/CPIAUCSL.csv", "cpi")
+
+n_unrate <- nrow(unrate_raw)
+n_cpi <- nrow(cpi_raw)
+```
+
+The unemployment file has `r n_unrate` rows and `r ncol(unrate_raw)`
+columns. The CPI file has `r n_cpi` rows and `r ncol(cpi_raw)` columns.
+
+```{r}
+#| label: tbl-variables
+#| tbl-cap: "Variables used in this analysis. The first three come from the raw files. The last two I create while wrangling."
+
+variable_table <- tribble(
+  ~Variable,   ~Type,     ~Units,                  ~`What it means`,
+  "date",      "Date",    "Month (first day)",     "The month the row is about",
+  "unrate",    "Numeric", "Percent",               "Civilian unemployment rate, seasonally adjusted",
+  "cpi",       "Numeric", "Index, 1982-84 = 100",  "Consumer Price Index, All Urban Consumers",
+  "inflation", "Numeric", "Percent per year",      "How much the CPI changed from the same month a year before",
+  "era",       "Factor",  "Two levels",            "Which period the month is in: 1960-1989 or 1990-present"
+)
+
+kable(variable_table)
+```
+
+**Who is missing from this data.** These are national averages, so they
+cover up big differences between states, industries and demographic
+groups. National unemployment can look low while it stays high for
+particular groups. The CPI follows urban consumers, so rural households
+are under-represented, and one fixed basket will never match what any
+single household actually buys. And of course none of this says anything
+about countries other than the U.S.
+
+# Wrangling
+
+**Step 1: join the two series by month.** Both files are monthly and dated
+on the first of the month, so an inner join on `date` lines them up and
+keeps only the months that appear in both files.
+
+```{r}
+#| label: join-series
+
+monthly_joined <- unrate_raw |>
+  inner_join(cpi_raw, by = "date")
+
+n_joined <- nrow(monthly_joined)
+```
+
+The join starts with `r n_unrate` unemployment rows and `r n_cpi` CPI rows
+and returns `r n_joined`. That is not bigger than either input, so nothing
+got duplicated. It matches the number of months the two files share, since
+the CPI series starts a bit earlier than the unemployment series.
+
+**Step 2: turn the price index into an inflation rate.** This step matters
+more than it looks. CPIAUCSL is a price *level*, not a rate, and it goes
+up almost every month. If I compared the raw index to unemployment I would
+mostly be measuring time passing, not anything about the economy. So I
+convert it to the percent change from the same month one year earlier.
+That gives a rate I can compare across decades, and using a 12-month gap
+also cancels out any seasonal pattern left in the data.
+
+```{r}
+#| label: build-inflation
+
+monthly_inflation <- monthly_joined |>
+  arrange(date) |>
+  mutate(
+    inflation = (cpi / lag(cpi, 12) - 1) * 100,
+    year = year(date)
+  )
+
+n_missing_inflation <- sum(is.na(monthly_inflation$inflation))
+```
+
+**Missing values.** Every inflation value needs the CPI from twelve months
+before it, so the first twelve months of the joined data cannot have one.
+That gives `r n_missing_inflation` missing values. All of them are before
+1960, so the filter in the next step would drop them anyway. There are no
+other missing values in either series.
+
+**Step 3: filter to 1960 onward and label the eras.** My question starts
+at 1960, and `case_when()` splits the months at 1990.
+
+```{r}
+#| label: filter-era
+
+inflation_clean <- monthly_inflation |>
+  filter(year >= 1960, !is.na(inflation), !is.na(unrate)) |>
+  mutate(
+    era = case_when(
+      year <= 1989 ~ "1960-1989",
+      year >= 1990 ~ "1990-present"
+    ),
+    era = factor(era, levels = c("1960-1989", "1990-present"))
+  )
+
+n_clean <- nrow(inflation_clean)
+n_early <- sum(inflation_clean$era == "1960-1989")
+n_late <- sum(inflation_clean$era == "1990-present")
+```
+
+Filtering takes the data from `r n_joined` rows down to `r n_clean`. Of
+those, `r n_early` months are in 1960-1989 and `r n_late` are in
+1990-present, which adds up to every row I have left.
+
+**Step 4: reshape into long form.** Putting both variables into one column
+lets me summarise them in a single table and draw them in one figure with
+two panels.
+
+```{r}
+#| label: pivot-long
+
+inflation_long <- inflation_clean |>
+  select(date, era, unrate, inflation) |>
+  pivot_longer(
+    cols = c(unrate, inflation),
+    names_to = "series",
+    values_to = "value"
+  ) |>
+  mutate(
+    series = factor(
+      series,
+      levels = c("unrate", "inflation"),
+      labels = c("Unemployment rate (%)", "Inflation, year-over-year (%)")
+    )
+  )
+```
+
+Here is the cleaned data I use from this point on:
+
+```{r}
+#| label: glimpse-clean
+
+glimpse(inflation_clean)
+```
+
+# Exploring
+
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "Summary statistics for monthly U.S. unemployment and year-over-year CPI inflation, by era. This includes the five-number summary (minimum, lower quartile, median, upper quartile, maximum) plus the mean and standard deviation. Source: BLS via FRED."
+
+summary_stats <- inflation_long |>
+  group_by(series, era) |>
+  summarise(
+    n = n(),
+    mean = mean(value),
+    sd = sd(value),
+    min = min(value),
+    q1 = unname(quantile(value, 0.25)),
+    median = median(value),
+    q3 = unname(quantile(value, 0.75)),
+    max = max(value),
+    .groups = "drop"
+  )
+
+summary_stats |>
+  kable(
+    digits = 2,
+    col.names = c(
+      "Series", "Era", "Months", "Mean", "SD",
+      "Min", "Q1", "Median", "Q3", "Max"
+    )
+  )
+```
+
+```{r}
+#| label: pull-summary-numbers
+
+# I pull single values out of the summary table here so that the
+# sentences below can use inline code instead of numbers I typed myself.
+inflation_summary <- summary_stats |>
+  filter(series == "Inflation, year-over-year (%)")
+
+mean_infl_early <- inflation_summary$mean[inflation_summary$era == "1960-1989"]
+mean_infl_late <- inflation_summary$mean[inflation_summary$era == "1990-present"]
+sd_infl_early <- inflation_summary$sd[inflation_summary$era == "1960-1989"]
+sd_infl_late <- inflation_summary$sd[inflation_summary$era == "1990-present"]
+```
+
+In @tbl-summary, inflation averaged `r round(mean_infl_early, 2)`% in
+1960-1989 and `r round(mean_infl_late, 2)`% in 1990-present. It was also
+much steadier in the later era, with a standard deviation of
+`r round(sd_infl_late, 2)` against `r round(sd_infl_early, 2)`.
+Unemployment looks fairly similar in both eras by comparison. So the big
+difference between the two periods is in prices, not in jobs.
+
+```{r}
+#| label: fig-distribution
+#| fig-cap: "How monthly year-over-year CPI inflation is distributed in each era. Source: U.S. Bureau of Labor Statistics via FRED."
+#| fig-alt: "Two stacked histograms of monthly year-over-year inflation. The 1960 to 1989 panel is wide and skewed to the right, spreading from near zero up into the mid-teens. The 1990 to present panel is much narrower, with most months bunched at low single-digit values and only a thin tail at either end."
+
+ggplot(inflation_clean, aes(x = inflation, fill = era)) +
+  geom_histogram(binwidth = 0.5, colour = "white") +
+  facet_wrap(~era, ncol = 1) +
+  scale_fill_manual(values = era_colours) +
+  labs(
+    title = "Inflation was higher and much more spread out before 1990",
+    x = "Year-over-year CPI inflation (%)",
+    y = "Number of months",
+    fill = "Era"
+  ) +
+  theme_minimal()
+```
+
+@fig-distribution shows the shapes behind those numbers. The older era is
+wide and skewed to the right, with a long tail of high-inflation months
+coming from the 1970s and early 1980s. The newer era is bunched tightly at
+low values, with a few odd months at each end: slight deflation during the
+2008-09 financial crisis, and a sharp spike in 2021-22. I left those
+months in rather than deleting them. They are real events, and taking them
+out would hide the exact behaviour I am asking about.
+
+# Analysis
+
+I decided on both of these questions before I looked at any results.
+
+**Question 1: was average inflation different between the two eras?**
+
+* Null hypothesis: mean year-over-year inflation is the same in 1960-1989
+  and in 1990-present.
+* Alternative hypothesis: the two means are different.
+
+A Welch two-sample t-test fits here. The two groups are separate sets of
+months, they clearly have different spreads, and with `r n_early` and
+`r n_late` months the samples are big enough that the skew in
+@fig-distribution is not a problem for comparing means.
+
+```{r}
+#| label: inflation-ttest
+
+inflation_ttest <- t.test(inflation ~ era, data = inflation_clean)
+inflation_ttest
+```
+
+```{r}
+#| label: pull-ttest-numbers
+
+diff_means <- unname(
+  inflation_ttest$estimate[1] - inflation_ttest$estimate[2]
+)
+ci_low <- inflation_ttest$conf.int[1]
+ci_high <- inflation_ttest$conf.int[2]
+```
+
+Average inflation was `r round(diff_means, 2)` percentage points higher in
+1960-1989 than in 1990-present. The 95% confidence interval runs from
+`r round(ci_low, 2)` to `r round(ci_high, 2)` percentage points, and
+p `r format_p(inflation_ttest$p.value)`. So I reject the null hypothesis.
+In plain words, inflation really was higher in the older era. The interval
+tells me how precisely I have pinned down that gap. It is not the range
+that individual months fall in, which is an easy thing to mix up.
+
+**Question 2: was the relationship between unemployment and inflation
+different between the eras?**
+
+* Null hypothesis: inside an era, the correlation between the unemployment
+  rate and inflation is zero.
+* Alternative hypothesis: that correlation is not zero.
+
+I test this in each era separately and then compare the two confidence
+intervals, since that comparison is what my project question actually
+asks.
+
+```{r}
+#| label: era-correlations
+
+early_months <- inflation_clean |>
+  filter(era == "1960-1989")
+
+late_months <- inflation_clean |>
+  filter(era == "1990-present")
+
+cor_early <- cor.test(~ inflation + unrate, data = early_months)
+cor_late <- cor.test(~ inflation + unrate, data = late_months)
+
+r_early <- unname(cor_early$estimate)
+r_late <- unname(cor_late$estimate)
+```
+
+For 1960-1989 the correlation is `r round(r_early, 2)`, which is
+`r describe_sign(r_early)`. Its 95% confidence interval runs from
+`r round(cor_early$conf.int[1], 2)` to `r round(cor_early$conf.int[2], 2)`,
+with p `r format_p(cor_early$p.value)`. For 1990-present the correlation is
+`r round(r_late, 2)`, which is `r describe_sign(r_late)`, with an interval
+from `r round(cor_late$conf.int[1], 2)` to
+`r round(cor_late$conf.int[2], 2)` and p `r format_p(cor_late$p.value)`.
+
+The two intervals do not overlap, so the relationship is not the same in
+the two periods. The part I did not expect is that the older era does not
+show the clean negative trade-off the Phillips story predicts.
+
+**One important catch about these intervals.** Each month's unemployment
+and inflation are very close to the month before, so these observations
+are not independent, which is what both a t-test and a correlation test
+assume. In other words, `r n_clean` months do not really give me
+`r n_clean` separate pieces of information. That means my intervals are
+narrower than they should be and my p-values are smaller. I treat them as
+rough rather than exact. The gap between the eras is big enough that this
+does not change my conclusion, but it would matter a lot if the result
+were borderline.
+
+**This is association, not cause.** Nothing here shows that unemployment
+causes inflation or the other way round. Both of them react to oil prices,
+Federal Reserve decisions, wars and pandemics, and those shared causes can
+produce a correlation on their own.
+
+# Graphics
+
+```{r}
+#| label: fig-trajectory
+#| fig-cap: "U.S. unemployment and year-over-year CPI inflation, month by month, 1960 to today. The dashed line marks the 1990 split between my two eras. Source: U.S. Bureau of Labor Statistics via FRED."
+#| fig-alt: "Two stacked line charts sharing a time axis from 1960 to the present. The unemployment panel moves between roughly 3 and 10 percent with spikes at recessions, plus one very large short spike in 2020. The inflation panel climbs steeply through the 1970s to a peak around 1980, drops sharply in the early 1980s, stays low and flat from the 1990s through the 2010s, then spikes again in 2021 and 2022."
+
+ggplot(inflation_long, aes(x = date, y = value)) +
+  geom_line(linewidth = 0.4, colour = "grey20") +
+  geom_vline(
+    xintercept = as.Date("1990-01-01"),
+    linetype = "dashed",
+    colour = "grey50"
+  ) +
+  facet_wrap(~series, ncol = 1, scales = "free_y") +
+  labs(
+    title = "Two series on one timeline",
+    subtitle = "Dashed line marks the 1990 boundary between the eras",
+    x = "Year",
+    y = "Percent"
+  ) +
+  theme_minimal()
+```
+
+@fig-trajectory shows each variable on its own. Unemployment goes up and
+down with recessions and comes back to a similar range each time.
+Inflation behaves differently. It climbs through the 1970s, falls apart in
+the early 1980s, then stays low for about thirty years before the 2021-22
+spike. The two lines are not mirror images of each other, which was my
+first sign that the simple trade-off story is incomplete.
+
+```{r}
+#| label: fig-phillips
+#| fig-cap: "Monthly unemployment plotted against year-over-year CPI inflation, coloured by era, with a straight trend line fitted inside each era. Each dot is one month. Source: U.S. Bureau of Labor Statistics via FRED."
+#| fig-alt: "Scatterplot with unemployment rate on the horizontal axis and year-over-year inflation on the vertical axis. Months from 1960 to 1989 are blue and months from 1990 onward are orange, each with its own straight trend line. The two groups of dots sit in different parts of the plot and their trend lines have clearly different slopes."
+
+# I build the title from the correlations R calculated, so the finding in
+# the title can never disagree with the numbers in my Analysis section.
+phillips_title <- paste0(
+  "The unemployment-inflation link is not the same in both eras: ",
+  "r = ", round(r_early, 2), " before 1990, ",
+  "r = ", round(r_late, 2), " after"
+)
+
+ggplot(inflation_clean, aes(x = unrate, y = inflation, colour = era)) +
+  geom_point(alpha = 0.45, size = 1.3) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 1) +
+  scale_colour_manual(values = era_colours) +
+  # Fixed position: unemployment runs about 3-15% and inflation about
+  # -2 to 15%, so this label sits in the empty upper right area.
+  annotate(
+    "text",
+    x = 9.5,
+    y = 13.5,
+    label = "1970s-80s: high inflation at\nevery level of unemployment",
+    hjust = 0.5,
+    size = 3.1,
+    colour = "grey25"
+  ) +
+  labs(
+    title = phillips_title,
+    x = "Unemployment rate (%)",
+    y = "Year-over-year CPI inflation (%)",
+    colour = "Era",
+    caption = "Monthly data, 1960 to today. Source: BLS via FRED."
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(size = 11))
+```
+
+@fig-phillips is the figure that answers my question. The two eras sit in
+different parts of the plot and their trend lines have different slopes,
+which is the picture version of the two confidence intervals that did not
+overlap. The labelled cluster is the stagflation period, when high
+inflation and high unemployment happened at the same time. That
+combination is supposed to be rare if the simple Phillips curve is right,
+and it is why the older era does not show a clean downward slope.
+
+# Conclusion
+
+**The relationship between U.S. unemployment and inflation is not the same
+in 1960-1989 as it is from 1990 onward.** The correlation went from
+`r round(r_early, 2)` to `r round(r_late, 2)` and the two 95% confidence
+intervals do not overlap. Average inflation also dropped a lot between the
+eras, by `r round(diff_means, 2)` percentage points, and it got much
+steadier. I am fairly confident about the direction of these results
+because the differences are large. I am less confident about the exact
+intervals, for the reasons below.
+
+The thing that surprised me is that the older era does not show the
+textbook negative trade-off at all. The 1970s had high inflation *and*
+high unemployment together, which is why the fitted line for that era does
+not slope the way I expected when I started. Whatever the Phillips curve
+is describing, it is not something you can just read off a scatterplot of
+two monthly series.
+
+**Limitations.**
+
+1. *The months are not independent.* Monthly economic data is strongly
+   autocorrelated, so my confidence intervals are too narrow and my
+   p-values are too small. A method built for time series would give wider
+   and more honest intervals.
+2. *Association is not cause.* Both series react to outside shocks like
+   oil prices, Fed decisions and COVID-19. Those shared causes can create
+   a correlation without either variable driving the other.
+3. *Splitting at 1990 was my choice, not a fact.* I picked it because it
+   is a round number near the end of the high-inflation period, but the
+   result depends on where I drew the line.
+4. *National averages hide a lot.* Both series average over states,
+   industries and groups of people that can be moving in opposite
+   directions.
+
+**What I would do next.** I would check whether this survives a different
+split, by calculating the correlation inside a rolling ten-year window
+across the whole period instead of forcing two fixed eras. That would show
+me whether the change happened gradually or at one particular moment, and
+it would get rid of the arbitrary 1990 cut.
+
+# References
+
+Data:
+
+* U.S. Bureau of Labor Statistics. *Unemployment Rate* [UNRATE].
+  Retrieved from FRED, Federal Reserve Bank of St. Louis.
+  <https://fred.stlouisfed.org/series/UNRATE>
+* U.S. Bureau of Labor Statistics. *Consumer Price Index for All Urban
+  Consumers: All Items in U.S. City Average* [CPIAUCSL]. Retrieved from
+  FRED, Federal Reserve Bank of St. Louis.
+  <https://fred.stlouisfed.org/series/CPIAUCSL>
+
+Software:
+
+```{r}
+#| label: references
+#| echo: false
+
+print(citation("ggplot2"), style = "text")
+print(citation("dplyr"), style = "text")
+print(citation("knitr"), style = "text")
+```
+
+* R Core Team. *R: A Language and Environment for Statistical Computing.*
+  R Foundation for Statistical Computing, Vienna, Austria.
+  <https://www.R-project.org/>
+
+All the code in this report was written for this project. I did not adapt
+code from any outside source.
